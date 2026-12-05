@@ -5,7 +5,7 @@ A teaching sample for signing mobile API requests. It is not an app.
 Two levels:
 
 - **Simple.** A shared HMAC secret, a four-line signed string, and an optional fifth line when the caller sends a version. The code in this repository implements this level.
-- **Advanced.** A hardware private key per install. That level is a note only. Read [docs/advanced.md](docs/advanced.md). This repository does not implement it.
+- **Advanced.** Each install has its own P-256 key. iOS keeps it in the Secure Enclave. Android keeps it in the Keystore. The server stores the public key after registration and checks a signature of the timestamp, the nonce, and the body. Read [docs/advanced.md](docs/advanced.md).
 
 The sample host is `https://api.example.com`. One host is left unsigned: `legacy.example.com`.
 
@@ -177,6 +177,10 @@ SIG=$(printf '%s\n%s\n%s\n%s\n%s' "$METHOD" "$PATHQ" "$TS" "$BODY" "$VERSION" \
 | `samples/verify.py` | Reads method, path, timestamp, body, optional version, and signature. Prints `ok` or an error code |
 | `samples/test_vectors.txt` | The ten cases below |
 | `samples/run_tests.py` | Checks those cases |
+| `samples/ios/DeviceKey.swift` | Secure Enclave key, request signature, App Attest at registration |
+| `samples/android/DeviceKey.kt` | Android Keystore key, request signature, Play Integrity |
+| `samples/device_registry.py` | Stores the public key, checks the signature, remembers nonces |
+| `samples/run_advanced_tests.py` | Checks that backend with a software test key |
 
 ```bash
 python3 samples/run_tests.py
@@ -195,6 +199,24 @@ python3 samples/verify.py \
 ```
 
 The fixed clock in the vectors is `1700000000000` milliseconds. Case 4 sets the server clock 301 seconds later.
+
+## Advanced
+
+The phone signs three lines with its P-256 private key:
+
+```text
+TIMESTAMP
+NONCE
+BODY
+```
+
+Send `X-Install-Id`, `X-Timestamp`, `X-Nonce`, and `X-Device-Signature`. Do not send the HMAC headers for that request. A caller with no device key, such as a worker, sends no install id and keeps using HMAC.
+
+App Attest and Play Integrity are used to register the public key. They are not the signature of each request. The details and the limits of the sample are in [docs/advanced.md](docs/advanced.md).
+
+```bash
+python3 samples/run_advanced_tests.py
+```
 
 ## License
 
