@@ -22,7 +22,7 @@ func canonicalPathAndQuery(_ raw: String) -> String {
     if query.isEmpty {
         return base
     }
-    let pairs = splitOnAmpersand(query).sorted { pairKey($0) < pairKey($1) }
+    let pairs = splitOnAmpersand(query).sorted { pairKey($0).utf8.lexicographicallyPrecedes(pairKey($1).utf8) }
     return base + "?" + pairs.joined(separator: "&")
 }
 

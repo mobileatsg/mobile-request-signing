@@ -39,7 +39,8 @@ ORIGINAL_DEFAULT = "00112233445566778899aabbccddeeff00112233445566778899aabbccdd
 VERSION_101_DEFAULT = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100"
 SKEW_MS = 300_000
 SIGNED_HOSTS = {"api.example.com"}
-HEX_SIGNATURE = re.compile(r"^[0-9a-f]{64}$")
+HEX_SIGNATURE = re.compile(r"[0-9a-f]{64}")
+DECIMAL = re.compile(r"[0-9]+")
 
 MESSAGES = {
     "MISSING_TIMESTAMP": "X-Timestamp must be a decimal integer in milliseconds.",
@@ -137,7 +138,7 @@ def decide(
     else:
         retired = False
 
-    if timestamp is None or not timestamp.isdigit():
+    if timestamp is None or DECIMAL.fullmatch(timestamp) is None:
         return "MISSING_TIMESTAMP"
     delta = abs(now_ms - int(timestamp))
     if delta > SKEW_MS:
@@ -160,7 +161,7 @@ def decide(
 def parse_now(value: str | None) -> int:
     if value is None:
         return int(time.time() * 1000)
-    if not value.isdigit():
+    if DECIMAL.fullmatch(value) is None:
         raise SystemExit("now must be a decimal integer in milliseconds")
     return int(value)
 

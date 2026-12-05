@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from verify import (
+    DECIMAL,
     ORIGINAL_DEFAULT,
     SKEW_MS,
     VERSION_101_DEFAULT,
@@ -207,7 +208,7 @@ class DeviceRegistry:
         install = self.installs.get(install_id)
         if install is None:
             return "UNKNOWN_INSTALL"
-        if timestamp is None or not timestamp.isdigit():
+        if timestamp is None or DECIMAL.fullmatch(timestamp) is None:
             return "MISSING_TIMESTAMP"
         if abs(now_ms - int(timestamp)) > SKEW_MS:
             return "TIMESTAMP_SKEW"
@@ -228,7 +229,9 @@ class DeviceRegistry:
         key = (install_id, nonce)
         if key in self.nonces:
             return "REPLAYED_NONCE"
-        self.nonces[key] = now_ms + SKEW_MS
+        # Keep the nonce until the timestamp itself leaves the skew window,
+        # or a future-dated request could be replayed after the nonce expires.
+        self.nonces[key] = max(now_ms, int(timestamp)) + SKEW_MS + 1
         return "ok"
 
     def due_integrity_rechecks(self, now_ms: int) -> list[str]:
@@ -326,10 +329,13 @@ def public_key_reads(pem: str) -> bool:
         path = Path(directory) / "pub.pem"
         path.write_text(pem, encoding="ascii")
         proc = subprocess.run(
-            ["openssl", "pkey", "-pubin", "-in", str(path), "-noout"],
+            ["openssl", "pkey", "-pubin", "-in", str(path), "-noout", "-text"],
             capture_output=True,
         )
-        return proc.returncode == 0
+        if proc.returncode != 0:
+            return False
+        text = proc.stdout.decode("utf-8", "replace")
+        return "prime256v1" in text or "P-256" in text
 
 
 def verify_ecdsa(public_key_pem: str, message: bytes, signature_der: bytes) -> bool:
