@@ -1,0 +1,154 @@
+# Ten requests. The signature is HMAC-SHA256 over the canonical string.
+# signed_lines and signed_secret describe how that signature was produced.
+# path is what the server received. client_path is what the signer was given.
+# Clock values are Unix milliseconds. Case 4 is 301 seconds old.
+
+id=1
+description=GET /api/v1/items, empty body, four lines, original secret
+method=GET
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000000000
+body=
+version=
+signed_lines=4
+signed_secret=original
+expect=ok
+signature=b4da912c730cd60e68ac17049dfa0a47aa22eee4b916fa116826162aa1283418
+
+id=2
+description=GET /api/v1/items?b=2&a=1 sorted to ?a=1&b=2
+method=GET
+host=api.example.com
+path=/api/v1/items?a=1&b=2
+client_path=/api/v1/items?b=2&a=1
+timestamp=1700000000000
+now=1700000000000
+body=
+version=
+signed_lines=4
+signed_secret=original
+expect=ok
+signature=c5904a90d69815e984ac03874054ab06a1935a3869cd08b8a733d9d1ebb15147
+
+id=3
+description=POST /api/v1/items with body {"x":1}
+method=POST
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000000000
+body={"x":1}
+version=
+signed_lines=4
+signed_secret=original
+expect=ok
+signature=2a16f582418d5ba92cdce44d19549dd6f2f0c219a68d2f24abfcc2807289fb83
+
+id=4
+description=Same POST with a timestamp 301 seconds old
+method=POST
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000301000
+body={"x":1}
+version=
+signed_lines=4
+signed_secret=original
+expect=TIMESTAMP_SKEW
+signature=2a16f582418d5ba92cdce44d19549dd6f2f0c219a68d2f24abfcc2807289fb83
+
+id=5
+description=GET /api/v1/health, unsigned, no signature
+method=GET
+host=api.example.com
+path=/api/v1/health
+client_path=/api/v1/health
+timestamp=
+now=1700000000000
+body=
+version=
+signed_lines=0
+signed_secret=none
+expect=ok
+signature=
+
+id=6
+description=Four-line GET with the original secret and no version header
+method=GET
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000000000
+body=
+version=
+signed_lines=4
+signed_secret=original
+expect=ok
+signature=b4da912c730cd60e68ac17049dfa0a47aa22eee4b916fa116826162aa1283418
+
+id=7
+description=That same signature sent with X-App-Version 1.0.1
+method=GET
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000000000
+body=
+version=1.0.1
+signed_lines=4
+signed_secret=original
+expect=BAD_SIGNATURE
+signature=b4da912c730cd60e68ac17049dfa0a47aa22eee4b916fa116826162aa1283418
+
+id=8
+description=Five-line GET for 1.0.1 signed with the 1.0.1 secret
+method=GET
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000000000
+body=
+version=1.0.1
+signed_lines=5
+signed_secret=v101
+expect=ok
+signature=db7a4e3e32e7bcd0287401fa0de327d102c29f3387f70315287c91e367a7d711
+
+id=9
+description=Five-line GET for 1.0.1 signed with the original secret
+method=GET
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000000000
+body=
+version=1.0.1
+signed_lines=5
+signed_secret=original
+expect=BAD_SIGNATURE
+signature=ddb510c17dcc9d398bef465625a932494308fdef0b5cd66a4d8a54adfcbfbe18
+
+id=10
+description=X-App-Version 9.9.9
+method=GET
+host=api.example.com
+path=/api/v1/items
+client_path=/api/v1/items
+timestamp=1700000000000
+now=1700000000000
+body=
+version=9.9.9
+signed_lines=0
+signed_secret=none
+expect=UNKNOWN_VERSION
+signature=
